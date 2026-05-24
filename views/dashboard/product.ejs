@@ -1,0 +1,195 @@
+<%- include('../partials/head', { title }) %>
+
+<%
+const CATEGORY = {
+  new:        { bg: 'bg-emerald-500/15', text: 'text-emerald-400', border: 'border-emerald-500/25', dot: 'bg-emerald-400', label: 'New' },
+  improved:   { bg: 'bg-blue-500/15',    text: 'text-blue-400',    border: 'border-blue-500/25',    dot: 'bg-blue-400',    label: 'Improved' },
+  fixed:      { bg: 'bg-amber-500/15',   text: 'text-amber-400',   border: 'border-amber-500/25',   dot: 'bg-amber-400',   label: 'Fixed' },
+  deprecated: { bg: 'bg-red-500/15',     text: 'text-red-400',     border: 'border-red-500/25',     dot: 'bg-red-400',     label: 'Deprecated' },
+};
+%>
+
+<div class="flex h-screen overflow-hidden">
+  <%- include('../partials/dash-nav', { user, currentPath: '/product' }) %>
+
+  <main class="flex-1 ml-64 overflow-y-auto">
+    <div class="p-8 max-w-5xl mx-auto">
+
+      <!-- Breadcrumb -->
+      <nav class="flex items-center gap-2 text-sm text-slate-500 mb-6">
+        <a href="/dashboard" class="hover:text-slate-300 transition-colors">Products</a>
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        <span class="text-slate-300 font-medium"><%= product.name %></span>
+      </nav>
+
+      <!-- Product Header -->
+      <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 mb-6 animate-fade-in">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-white"><%= product.name %></h1>
+            <p class="text-slate-400 text-sm mt-1 max-w-lg"><%= product.description || 'No description.' %></p>
+            <div class="flex items-center gap-2 mt-3">
+              <code class="text-xs bg-slate-900/60 border border-slate-600/30 text-brand-400 px-3 py-1 rounded-lg">/changelog/<%= product.slug %></code>
+              <a href="/changelog/<%= product.slug %>" target="_blank"
+                 class="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                View public
+              </a>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <a href="/dashboard/products/<%= product.id %>/entries/new"
+               class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600
+                      text-white font-semibold rounded-xl text-sm transition-all shadow-lg shadow-brand-900/30 hover:-translate-y-0.5">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+              New Entry
+            </a>
+          </div>
+        </div>
+
+        <!-- Stats row -->
+        <div class="flex items-center gap-6 mt-5 pt-5 border-t border-slate-700/50">
+          <div class="text-center">
+            <p class="text-2xl font-bold text-white"><%= entries.length %></p>
+            <p class="text-xs text-slate-500 mt-0.5">Entries</p>
+          </div>
+          <div class="w-px h-8 bg-slate-700"></div>
+          <div class="text-center">
+            <p class="text-2xl font-bold text-white"><%= subscribers.length %></p>
+            <p class="text-xs text-slate-500 mt-0.5">Subscribers</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flash messages -->
+      <% if (success) { %>
+      <div class="mb-6 flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-4 py-3 rounded-xl text-sm animate-fade-in">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+        <%= success %>
+      </div>
+      <% } %>
+      <% if (error) { %>
+      <div class="mb-6 flex items-center gap-3 bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3 rounded-xl text-sm animate-fade-in">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <%= error %>
+      </div>
+      <% } %>
+
+      <!-- Embed Code Card -->
+      <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 mb-6 animate-fade-in">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+            <h3 class="text-sm font-semibold text-white">Widget Embed Code</h3>
+          </div>
+          <button id="copy-embed-btn" onclick="copyEmbed()" class="text-xs text-brand-400 hover:text-brand-300 font-medium transition-colors flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+            Copy
+          </button>
+        </div>
+        <code id="embed-code" class="block text-xs text-emerald-400 bg-slate-900/60 border border-slate-700/50 rounded-xl px-4 py-3 font-mono overflow-x-auto whitespace-nowrap">
+&lt;script src="<%= appUrl %>/widget.js?slug=<%= product.slug %>"&gt;&lt;/script&gt;
+        </code>
+        <p class="text-xs text-slate-500 mt-2">Paste this tag anywhere on your website to show a floating changelog popup.</p>
+      </div>
+
+      <!-- Entries list -->
+      <div>
+        <h2 class="text-base font-semibold text-white mb-4">Changelog Entries</h2>
+
+        <% if (!entries.length) { %>
+        <div class="flex flex-col items-center justify-center py-16 text-center border border-dashed border-slate-700 rounded-2xl">
+          <svg class="w-8 h-8 text-slate-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <p class="text-slate-400 text-sm">No entries yet. Publish your first update!</p>
+          <a href="/dashboard/products/<%= product.id %>/entries/new"
+             class="mt-4 px-4 py-2 bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/20 text-brand-400 rounded-xl text-sm font-medium transition-all">
+            Write first entry
+          </a>
+        </div>
+        <% } else { %>
+
+        <div class="space-y-3">
+          <% entries.forEach(entry => {
+               const cat = CATEGORY[entry.category] || CATEGORY.new;
+               const dateStr = new Date(entry.published_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+          %>
+          <div class="group bg-slate-800/50 border border-slate-700/50 hover:border-slate-600/50 rounded-xl px-5 py-4 flex items-center gap-4 transition-all animate-fade-in">
+            <!-- Category dot -->
+            <div class="w-2 h-2 rounded-full flex-shrink-0 <%= cat.dot %>"></div>
+
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                <span class="inline-flex items-center <%= cat.bg %> <%= cat.text %> border <%= cat.border %> text-xs font-semibold px-2 py-0.5 rounded-md uppercase tracking-wide">
+                  <%= cat.label %>
+                </span>
+                <% if (entry.version) { %>
+                <span class="text-brand-400 text-xs font-mono font-medium"><%= entry.version %></span>
+                <% } %>
+                <span class="text-slate-500 text-xs"><%= dateStr %></span>
+              </div>
+              <h3 class="text-sm font-semibold text-white truncate"><%= entry.title %></h3>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+              <a href="/dashboard/products/<%= product.id %>/entries/<%= entry.id %>/edit"
+                 class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-all">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+              </a>
+              <button
+                onclick="confirmDeleteEntry('<%= entry.id %>', '<%= entry.title.replace(/'/g, '&#39;') %>')"
+                class="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              </button>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Delete Entry Modal ───────────────────────────────────────────────── -->
+<div id="delete-entry-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-slate-800 border border-slate-700/50 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      </div>
+      <h3 class="text-lg font-bold text-white mb-2">Delete Entry</h3>
+      <p class="text-slate-400 text-sm">Delete <strong id="delete-entry-name" class="text-white"></strong>? This cannot be undone.</p>
+    </div>
+    <form id="delete-entry-form" method="POST" action="" class="flex gap-3">
+      <button type="button" onclick="document.getElementById('delete-entry-modal').classList.add('hidden')"
+              class="flex-1 px-4 py-2.5 bg-slate-700/60 hover:bg-slate-700 border border-slate-600/30 text-slate-300 rounded-xl text-sm font-medium transition-all">Cancel</button>
+      <button type="submit" class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-sm font-semibold transition-all">Delete</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const PRODUCT_ID = '<%= product.id %>';
+
+  function confirmDeleteEntry(entryId, name) {
+    document.getElementById('delete-entry-name').textContent = name;
+    document.getElementById('delete-entry-form').action = `/dashboard/products/${PRODUCT_ID}/entries/${entryId}/delete`;
+    document.getElementById('delete-entry-modal').classList.remove('hidden');
+  }
+
+  function copyEmbed() {
+    const code = `<script src="<%= appUrl %>/widget.js?slug=<%= product.slug %>"><\/script>`;
+    navigator.clipboard.writeText(code).then(() => {
+      const btn = document.getElementById('copy-embed-btn');
+      btn.textContent = '✓ Copied!';
+      btn.classList.add('text-emerald-400');
+      setTimeout(() => {
+        btn.innerHTML = `<svg class="w-3.5 h-3.5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>Copy`;
+        btn.classList.remove('text-emerald-400');
+      }, 2000);
+    });
+  }
+</script>
+<%- include('../partials/footer') %>

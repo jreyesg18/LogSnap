@@ -1,0 +1,235 @@
+<%- include('../partials/head', { title }) %>
+
+<!-- Quill CSS -->
+<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
+
+<style>
+  .ql-toolbar.ql-snow {
+    background: #1e293b;
+    border-color: #334155 !important;
+    border-radius: 12px 12px 0 0;
+    padding: 8px 12px;
+  }
+  .ql-container.ql-snow {
+    background: #0f172a;
+    border-color: #334155 !important;
+    border-radius: 0 0 12px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    color: #e2e8f0;
+    min-height: 300px;
+  }
+  .ql-editor { min-height: 300px; padding: 16px; line-height: 1.75; }
+  .ql-editor.ql-blank::before { color: #475569; font-style: normal; }
+  .ql-snow .ql-stroke { stroke: #94a3b8; }
+  .ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: #94a3b8; }
+  .ql-snow .ql-picker { color: #94a3b8; }
+  .ql-snow .ql-picker-options { background: #1e293b; border-color: #334155; }
+  .ql-snow.ql-toolbar button:hover .ql-stroke,
+  .ql-snow .ql-toolbar button:hover .ql-stroke { stroke: #a78bfa; }
+  .ql-snow.ql-toolbar button.ql-active .ql-stroke { stroke: #8b5cf6; }
+  .ql-snow.ql-toolbar button:hover { background: rgba(139,92,246,0.1); border-radius: 6px; }
+</style>
+
+<div class="flex h-screen overflow-hidden">
+  <%- include('../partials/dash-nav', { user, currentPath: '/product' }) %>
+
+  <main class="flex-1 ml-64 overflow-y-auto">
+    <div class="p-8 max-w-4xl mx-auto">
+
+      <!-- Breadcrumb -->
+      <nav class="flex items-center gap-2 text-sm text-slate-500 mb-6">
+        <a href="/dashboard" class="hover:text-slate-300 transition-colors">Products</a>
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        <a href="/dashboard/products/<%= product.id %>" class="hover:text-slate-300 transition-colors"><%= product.name %></a>
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        <span class="text-slate-300 font-medium"><%= entry ? 'Edit Entry' : 'New Entry' %></span>
+      </nav>
+
+      <!-- Page title -->
+      <div class="mb-8">
+        <h1 class="text-2xl font-bold text-white"><%= entry ? 'Edit Entry' : 'New Changelog Entry' %></h1>
+        <p class="text-slate-400 text-sm mt-1">for <span class="text-brand-400 font-medium"><%= product.name %></span></p>
+      </div>
+
+      <!-- Error -->
+      <% if (error) { %>
+      <div class="mb-6 flex items-center gap-3 bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3 rounded-xl text-sm animate-fade-in">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <%= error %>
+      </div>
+      <% } %>
+
+      <form
+        id="entry-form"
+        method="POST"
+        action="<%= entry ? `/dashboard/products/${product.id}/entries/${entry.id}/update` : `/dashboard/products/${product.id}/entries` %>"
+      >
+        <!-- Metadata grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+
+          <!-- Title (spans 2 cols) -->
+          <div class="md:col-span-2">
+            <label for="entry-title" class="block text-sm font-medium text-slate-300 mb-1.5">
+              Title <span class="text-red-400">*</span>
+            </label>
+            <input
+              id="entry-title"
+              type="text"
+              name="title"
+              required
+              placeholder="What changed?"
+              value="<%= entry ? entry.title : '' %>"
+              class="w-full bg-slate-800/60 border border-slate-600/50 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
+            />
+          </div>
+
+          <!-- Version -->
+          <div>
+            <label for="entry-version" class="block text-sm font-medium text-slate-300 mb-1.5">
+              Version <span class="text-slate-500 font-normal">(optional)</span>
+            </label>
+            <input
+              id="entry-version"
+              type="text"
+              name="version"
+              placeholder="v1.2.0"
+              value="<%= entry && entry.version ? entry.version : '' %>"
+              class="w-full bg-slate-800/60 border border-slate-600/50 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 text-sm font-mono
+                     focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- Category & Date -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+
+          <!-- Category -->
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-2">Category <span class="text-red-400">*</span></label>
+            <div class="grid grid-cols-2 gap-2" id="category-group">
+              <% const categories = [
+                   { value: 'new',        label: 'New',        color: 'emerald', icon: '✨' },
+                   { value: 'improved',   label: 'Improved',   color: 'blue',    icon: '⚡' },
+                   { value: 'fixed',      label: 'Fixed',      color: 'amber',   icon: '🔧' },
+                   { value: 'deprecated', label: 'Deprecated', color: 'red',     icon: '🗑️' },
+                 ];
+                 categories.forEach(cat => {
+                   const isSelected = entry ? entry.category === cat.value : cat.value === 'new';
+              %>
+              <label class="cursor-pointer">
+                <input type="radio" name="category" value="<%= cat.value %>" class="sr-only"
+                       <%= isSelected ? 'checked' : '' %> />
+                <div class="category-option flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all
+                            <%= isSelected
+                              ? `bg-${cat.color}-500/15 border-${cat.color}-500/40 text-${cat.color}-400`
+                              : 'bg-slate-800/60 border-slate-600/30 text-slate-400 hover:border-slate-500/50 hover:text-slate-200'
+                            %>">
+                  <span><%= cat.icon %></span>
+                  <span><%= cat.label %></span>
+                </div>
+              </label>
+              <% }) %>
+            </div>
+          </div>
+
+          <!-- Publish date -->
+          <div>
+            <label for="entry-date" class="block text-sm font-medium text-slate-300 mb-1.5">Publish Date</label>
+            <input
+              id="entry-date"
+              type="date"
+              name="published_at"
+              value="<%= entry ? new Date(entry.published_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0] %>"
+              class="w-full bg-slate-800/60 border border-slate-600/50 rounded-xl px-4 py-3 text-slate-100 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all
+                     [color-scheme:dark]"
+            />
+          </div>
+        </div>
+
+        <!-- Quill Editor -->
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">
+            Content <span class="text-red-400">*</span>
+          </label>
+          <div id="quill-editor"><%- entry ? entry.content : '' %></div>
+          <input type="hidden" name="content" id="content-input" />
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-between pt-4 border-t border-slate-700/50">
+          <a href="/dashboard/products/<%= product.id %>"
+             class="px-4 py-2.5 bg-slate-700/60 hover:bg-slate-700 border border-slate-600/30 text-slate-300 hover:text-white rounded-xl text-sm font-medium transition-all">
+            Cancel
+          </a>
+          <button
+            id="submit-entry-btn"
+            type="submit"
+            class="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600
+                   text-white font-semibold rounded-xl text-sm transition-all shadow-lg shadow-brand-900/30 hover:-translate-y-0.5"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            <%= entry ? 'Save Changes' : 'Publish Entry' %>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- Quill JS -->
+<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<script>
+  // ── Quill editor ────────────────────────────────────────────────────────
+  const quill = new Quill('#quill-editor', {
+    theme: 'snow',
+    placeholder: 'Describe what changed, new features, fixes, or improvements...',
+    modules: {
+      toolbar: [
+        [{ header: [1, 2, 3, false] }],
+        ['bold', 'italic', 'underline', 'strike'],
+        ['blockquote', 'code-block'],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        ['link'],
+        ['clean'],
+      ],
+    },
+  });
+
+  // ── Category radio styling ────────────────────────────────────────────
+  const categoryColors = {
+    new:        { active: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400', inactive: 'bg-slate-800/60 border-slate-600/30 text-slate-400' },
+    improved:   { active: 'bg-blue-500/15 border-blue-500/40 text-blue-400',          inactive: 'bg-slate-800/60 border-slate-600/30 text-slate-400' },
+    fixed:      { active: 'bg-amber-500/15 border-amber-500/40 text-amber-400',        inactive: 'bg-slate-800/60 border-slate-600/30 text-slate-400' },
+    deprecated: { active: 'bg-red-500/15 border-red-500/40 text-red-400',              inactive: 'bg-slate-800/60 border-slate-600/30 text-slate-400' },
+  };
+
+  document.querySelectorAll('input[name="category"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('input[name="category"]').forEach(r => {
+        const div = r.nextElementSibling;
+        const colors = categoryColors[r.value];
+        div.className = div.className.replace(
+          /bg-\S+\/15\s+border-\S+\/40\s+text-\S+400|bg-\S+\/60\s+border-\S+\/30\s+text-slate-400/g, ''
+        );
+        const base = 'category-option flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ';
+        div.className = base + (r.checked ? colors.active : colors.inactive + ' hover:border-slate-500/50 hover:text-slate-200');
+      });
+    });
+  });
+
+  // ── Form submission ───────────────────────────────────────────────────
+  document.getElementById('entry-form').addEventListener('submit', function(e) {
+    const content = quill.root.innerHTML;
+    if (quill.getText().trim().length === 0) {
+      e.preventDefault();
+      alert('Please write some content before publishing.');
+      return;
+    }
+    document.getElementById('content-input').value = content;
+  });
+</script>
+
+<%- include('../partials/footer') %>

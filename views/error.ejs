@@ -1,0 +1,21 @@
+<%- include('./partials/head', { title: code + ' — ' + message }) %>
+
+<div class="min-h-screen flex items-center justify-center p-4">
+  <div class="text-center animate-fade-in">
+    <div class="text-8xl font-black text-brand-500/30 mb-4"><%= code %></div>
+    <h1 class="text-2xl font-bold text-white mb-2"><%= message %></h1>
+    <p class="text-slate-400 mb-8">Something didn't go as expected.</p>
+    <div class="flex items-center justify-center gap-3">
+      <a href="javascript:history.back()"
+         class="px-5 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 border border-slate-600/50 text-slate-300 hover:text-white text-sm font-medium transition-all">
+        Go back
+      </a>
+      <a href="/dashboard"
+         class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-sm font-semibold transition-all shadow-lg shadow-brand-900/40">
+        Dashboard
+      </a>
+    </div>
+  </div>
+</div>
+
+<%- include('./partials/footer') %>
